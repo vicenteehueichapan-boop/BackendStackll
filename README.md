@@ -190,6 +190,8 @@ Generar la clave JWT: `node -e "console.log(require('crypto').randomBytes(32).to
 
 [Kaiju](https://github.com/vicenteehueichapan-boop/AplicacionKaiju) usa este mismo servicio Express y la misma conexión PostgreSQL. La migración `1731340800001_usuarios-kaiju.sql` crea `kaiju_usuario` con los perfiles Administrador, Vendedor y Encargado de inventario. Las cuentas de Kaiju tienen su propia tabla y audiencia JWT para que sus permisos no se crucen con Gas El Volcán. Los productos y movimientos de Kaiju se quedan en Room, en el dispositivo.
 
+La adaptación de este backend a Kaiju (migración, esquemas, repositorio, servicio, rutas, audiencia JWT y pruebas de integración) la hizo Diego Burgos Lopez ([@DiegoBurgosL](https://github.com/DiegoBurgosL)), integrante del Equipo 5 de Kaiju.
+
 Para una demostración local, prepara una base vacía en PostgreSQL 18 y completa `.env` con `DB_HOST=127.0.0.1`, `DB_TLS=local`, `DIRECCION_ESCUCHA=127.0.0.1`, `PUERTO=3000`, las credenciales de PostgreSQL y una clave JWT aleatoria. Completa también `KAIJU_ADMIN_CORREO`, `KAIJU_ADMIN_NOMBRE`, `KAIJU_ADMIN_APELLIDOS` y `KAIJU_ADMIN_CONTRASENA` con una cuenta de demostración. En Windows se puede usar `npm.cmd`.
 
 ```bash
