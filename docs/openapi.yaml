@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: API Gas El Volcán · Evaluación Parcial 3
-  version: 0.2.0
-  description: Usuarios, autenticación y roles, catálogo y pedidos. API versionada. Precio, total,
-    identidad y permisos se comprueban en el servidor. Los datos iniciales provienen del catálogo
-    del caso.
+  title: API Gas El Volcán · Examen Final Transversal
+  version: 1.0.0
+  description: Usuarios, autenticación y roles, catálogo y categorías, pedidos con comprobante, mapa y
+    seguimiento, ítems críticos, perfil, historial y reportes. API versionada. Precio, total,
+    identidad y permisos se comprueban en el servidor.
 servers:
   - url: /
     description: Servidor actual
@@ -12,6 +12,9 @@ tags:
   - name: Autenticación
   - name: Usuarios
   - name: Productos
+  - name: Categorías
+  - name: Perfil
+  - name: Reportes
   - name: Pedidos
   - name: Referencias
   - name: Kaiju
@@ -32,10 +35,18 @@ components:
   schemas:
     KaijuRol:
       type: string
-      enum: [administrador, vendedor, encargado_inventario]
+      enum:
+        - administrador
+        - vendedor
+        - encargado_inventario
     KaijuUsuario:
       type: object
-      required: [id, nombre, apellidos, correo, rol]
+      required:
+        - id
+        - nombre
+        - apellidos
+        - correo
+        - rol
       properties:
         id:
           type: string
@@ -331,6 +342,11 @@ components:
           minLength: 3
           maxLength: 60
           example: Reguladores
+        productos:
+          type: integer
+          readOnly: true
+          example: 4
+          description: Productos activos de la categoría.
     Zona:
       type: object
       properties:
@@ -348,6 +364,12 @@ components:
           type: string
         tiempoEstimado:
           type: string
+        lat:
+          type: number
+          example: -36.6066
+        lng:
+          type: number
+          example: -72.1034
     PedidoEntrada:
       type: object
       additionalProperties: false
@@ -422,6 +444,9 @@ components:
             - comercial
           description: Campo requerido del DTO de React; el servidor utiliza la tarifa del perfil guardado, no
             confía en este valor para calcular el pedido.
+        destino:
+          $ref: "#/components/schemas/Punto"
+          description: Opcional. Punto de entrega elegido en el mapa; si falta se usa el centro de la zona.
     Pedido:
       type: object
       properties:
@@ -497,6 +522,25 @@ components:
                 type: integer
               subtotal:
                 type: integer
+        destinoLat:
+          type: number
+          example: -36.6
+        destinoLng:
+          type: number
+          example: -72.1
+        ubicacionLat:
+          type:
+            - number
+            - "null"
+        ubicacionLng:
+          type:
+            - number
+            - "null"
+        ubicacionEn:
+          type:
+            - string
+            - "null"
+          format: date-time
     PersonalEntrada:
       type: object
       additionalProperties: false
@@ -573,6 +617,258 @@ components:
           type: string
         apellidos:
           type: string
+    CategoriaEntrada:
+      type: object
+      required:
+        - nombre
+      additionalProperties: false
+      properties:
+        nombre:
+          type: string
+          minLength: 3
+          maxLength: 60
+          example: Repuestos
+    Punto:
+      type: object
+      required:
+        - lat
+        - lng
+      additionalProperties: false
+      description: Coordenada dentro de la cobertura (región de Ñuble).
+      properties:
+        lat:
+          type: number
+          minimum: -37.6
+          maximum: -36
+          example: -36.6066
+        lng:
+          type: number
+          minimum: -72.9
+          maximum: -71
+          example: -72.1034
+    ProductoCritico:
+      type: object
+      properties:
+        codigo:
+          type: string
+          example: CL003
+        nombre:
+          type: string
+        categoria:
+          type: string
+        stock:
+          type: integer
+          example: 3
+        umbral:
+          type: integer
+          example: 10
+    PerfilEntrada:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Solo datos personales. No acepta rol, correo ni RUN.
+      properties:
+        nombre:
+          type: string
+          minLength: 2
+          maxLength: 80
+        apellidos:
+          type: string
+          minLength: 2
+          maxLength: 80
+        direccion:
+          type: string
+          maxLength: 200
+          description: Solo cuentas cliente.
+        zonaId:
+          type:
+            - string
+            - "null"
+          example: centro
+          description: Solo cuentas cliente.
+    Comprobante:
+      type: object
+      properties:
+        folio:
+          type: string
+          example: GV-000012
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: integer
+        emitidoEn:
+          type: string
+          format: date-time
+        fechaPedido:
+          type: string
+          format: date-time
+        cliente:
+          type: object
+          properties:
+            nombre:
+              type: string
+            correo:
+              type: string
+            tipoCliente:
+              type: string
+        entrega:
+          type: object
+          properties:
+            direccion:
+              type: string
+            zona:
+              type: string
+            tiempoEstimado:
+              type: string
+        lineas:
+          type: array
+          items:
+            type: object
+        total:
+          type: integer
+          example: 13000
+        estado:
+          type: string
+        repartidor:
+          type:
+            - string
+            - "null"
+        pago:
+          type: object
+          properties:
+            medio:
+              type: string
+              example: Efectivo al entregar
+            cobradoEn:
+              type:
+                - string
+                - "null"
+              format: date-time
+    Seguimiento:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        numero:
+          type: integer
+        estado:
+          type: string
+          example: en_camino
+        repartidor:
+          type:
+            - string
+            - "null"
+        destino:
+          type: object
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+            direccion:
+              type: string
+        ubicacionRepartidor:
+          type:
+            - object
+            - "null"
+          description: Solo mientras el pedido va en camino.
+          properties:
+            lat:
+              type: number
+            lng:
+              type: number
+            actualizadaEn:
+              type: string
+              format: date-time
+    ReporteDistribucion:
+      type: object
+      properties:
+        periodo:
+          type: object
+          properties:
+            desde:
+              type: string
+              format: date
+            hasta:
+              type: string
+              format: date
+        pedidosPorEstado:
+          type: array
+          items:
+            type: object
+            properties:
+              estado:
+                type: string
+              cantidad:
+                type: integer
+              monto:
+                type: integer
+        entregasPorRepartidor:
+          type: array
+          items:
+            type: object
+            properties:
+              repartidor:
+                type: string
+              entregas:
+                type: integer
+              cobrado:
+                type: integer
+        unidadesPorProducto:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo:
+                type: string
+              nombre:
+                type: string
+              unidades:
+                type: integer
+              monto:
+                type: integer
+        cobros:
+          type: object
+          properties:
+            entregas:
+              type: integer
+            total:
+              type: integer
+        criticos:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoCritico"
+    RegistroCobros:
+      type: object
+      properties:
+        periodo:
+          type: object
+        total:
+          type: integer
+          example: 26000
+        cobros:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              numero:
+                type: integer
+              cobradoEn:
+                type: string
+                format: date-time
+              monto:
+                type: integer
+              repartidor:
+                type: string
+              cliente:
+                type: string
+              zona:
+                type: string
   responses:
     Error400:
       description: Datos inválidos.
@@ -625,7 +921,8 @@ components:
 paths:
   /api/v1/kaiju/auth/login:
     post:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Iniciar sesión en Kaiju
       requestBody:
         required: true
@@ -640,7 +937,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [accessToken, expiresIn, usuario]
+                required:
+                  - accessToken
+                  - expiresIn
+                  - usuario
                 properties:
                   accessToken:
                     type: string
@@ -649,22 +949,31 @@ paths:
                     description: Vigencia del token en segundos.
                   usuario:
                     $ref: "#/components/schemas/KaijuUsuario"
-        "400": { $ref: "#/components/responses/Error400" }
-        "401": { $ref: "#/components/responses/Error401" }
-        "429": { $ref: "#/components/responses/Error429" }
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "429":
+          $ref: "#/components/responses/Error429"
   /api/v1/kaiju/auth/logout:
     post:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Cerrar la sesión de Kaiju
-      security: [{ kaijuAuth: [] }]
+      security:
+        - kaijuAuth: []
       responses:
-        "204": { description: Sesiones revocadas. }
-        "401": { $ref: "#/components/responses/Error401" }
+        "204":
+          description: Sesiones revocadas.
+        "401":
+          $ref: "#/components/responses/Error401"
   /api/v1/kaiju/usuarios:
     get:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Listar usuarios como administrador
-      security: [{ kaijuAuth: [] }]
+      security:
+        - kaijuAuth: []
       responses:
         "200":
           description: Usuarios registrados en Kaiju.
@@ -674,12 +983,16 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/KaijuUsuario"
-        "401": { $ref: "#/components/responses/Error401" }
-        "403": { $ref: "#/components/responses/Error403" }
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
     post:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Crear un usuario como administrador
-      security: [{ kaijuAuth: [] }]
+      security:
+        - kaijuAuth: []
       requestBody:
         required: true
         content:
@@ -687,7 +1000,12 @@ paths:
             schema:
               allOf:
                 - $ref: "#/components/schemas/KaijuEdicion"
-                - required: [nombre, apellidos, correo, contrasena, rol]
+                - required:
+                    - nombre
+                    - apellidos
+                    - correo
+                    - contrasena
+                    - rol
       responses:
         "201":
           description: Usuario creado.
@@ -695,20 +1013,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KaijuUsuario"
-        "400": { $ref: "#/components/responses/Error400" }
-        "401": { $ref: "#/components/responses/Error401" }
-        "403": { $ref: "#/components/responses/Error403" }
-        "409": { $ref: "#/components/responses/Error409" }
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
   /api/v1/kaiju/usuarios/{id}:
     parameters:
       - name: id
         in: path
         required: true
-        schema: { type: string, format: uuid }
+        schema:
+          type: string
+          format: uuid
     patch:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Editar un usuario como administrador
-      security: [{ kaijuAuth: [] }]
+      security:
+        - kaijuAuth: []
       requestBody:
         required: true
         content:
@@ -722,22 +1048,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/KaijuUsuario"
-        "400": { $ref: "#/components/responses/Error400" }
-        "401": { $ref: "#/components/responses/Error401" }
-        "403": { $ref: "#/components/responses/Error403" }
-        "404": { $ref: "#/components/responses/Error404" }
-        "409": { $ref: "#/components/responses/Error409" }
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
     delete:
-      tags: [Kaiju]
+      tags:
+        - Kaiju
       summary: Eliminar un usuario como administrador
-      security: [{ kaijuAuth: [] }]
+      security:
+        - kaijuAuth: []
       responses:
-        "204": { description: Usuario eliminado. }
-        "400": { $ref: "#/components/responses/Error400" }
-        "401": { $ref: "#/components/responses/Error401" }
-        "403": { $ref: "#/components/responses/Error403" }
-        "404": { $ref: "#/components/responses/Error404" }
-        "409": { $ref: "#/components/responses/Error409" }
+        "204":
+          description: Usuario eliminado.
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
   /api/v1/auth/register:
     post:
       tags:
@@ -1377,7 +1716,7 @@ paths:
     patch:
       tags:
         - Pedidos
-      summary: Asignar repartidor activo a pendiente
+      summary: Asignar o reasignar repartidor antes de salir a reparto; después responde 409
       x-estado: implementado
       x-permisos: Operadora o administración
       security:
@@ -1467,8 +1806,8 @@ paths:
   /api/v1/categorias:
     get:
       tags:
-        - Referencias
-      summary: Consultar categorías para elegir en el catálogo
+        - Categorías
+      summary: Listar categorías con su cantidad de productos
       x-estado: implementado
       x-permisos: Público
       security: []
@@ -1483,8 +1822,39 @@ paths:
                   $ref: "#/components/schemas/Categoria"
         "500":
           $ref: "#/components/responses/Error500"
-      description: Acceso público de lectura para catálogo y formularios. No implementa mantenimiento de
-        categorías en EP3.
+    post:
+      tags:
+        - Categorías
+      summary: Crear categoría; nombre repetido responde 409
+      x-estado: implementado
+      x-permisos: Administración
+      security: &a7
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoriaEntrada"
+            example:
+              nombre: Repuestos
+      responses:
+        "201":
+          description: Categoría creada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Categoria"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
   /api/v1/zonas:
     get:
       tags:
@@ -1531,3 +1901,363 @@ paths:
           $ref: "#/components/responses/Error500"
       description: Solo operadora o administración. Devuelve identificador, nombre y apellidos de las
         cuentas activas con rol repartidor para el selector de asignación.
+  /api/v1/categorias/{id}:
+    put:
+      tags:
+        - Categorías
+      summary: Renombrar categoría
+      x-estado: implementado
+      x-permisos: Administración
+      security: *a7
+      parameters:
+        - &a8
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            example: 3
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoriaEntrada"
+            example:
+              nombre: Repuestos y kits
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Categoria"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+    delete:
+      tags:
+        - Categorías
+      summary: Eliminar categoría sin productos; en uso responde 409
+      x-estado: implementado
+      x-permisos: Administración
+      security: *a7
+      parameters:
+        - *a8
+      responses:
+        "204":
+          description: Operación realizada, sin cuerpo.
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/productos/criticos:
+    get:
+      tags:
+        - Productos
+      summary: "Ítems críticos: productos activos con stock bajo el umbral"
+      x-estado: implementado
+      x-permisos: Operadora y administración
+      security: *a7
+      parameters:
+        - name: umbral
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 1000
+            default: 10
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductoCritico"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/perfil:
+    get:
+      tags:
+        - Perfil
+      summary: Consultar el perfil de la cuenta autenticada
+      x-estado: implementado
+      x-permisos: Cualquier sesión válida
+      security: *a7
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "500":
+          $ref: "#/components/responses/Error500"
+    patch:
+      tags:
+        - Perfil
+      summary: Editar datos personales propios (no el rol)
+      x-estado: implementado
+      x-permisos: Cualquier sesión válida; dirección y zona solo cliente
+      security: *a7
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PerfilEntrada"
+            example:
+              nombre: Ana
+              direccion: Calle ficticia 456
+              zonaId: sur
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Usuario"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/usuarios/{id}/pedidos:
+    get:
+      tags:
+        - Usuarios
+      summary: Historial de pedidos de un cliente o de entregas de un repartidor
+      x-estado: implementado
+      x-permisos: Administración
+      security: *a7
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario:
+                    $ref: "#/components/schemas/Usuario"
+                  pedidos:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Pedido"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/pedidos/{id}/comprobante:
+    get:
+      tags:
+        - Pedidos
+      summary: Comprobante consultable del pedido
+      x-estado: implementado
+      x-permisos: Cliente dueño, repartidor asignado, operadora y administración
+      security: *a7
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comprobante"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/pedidos/{id}/seguimiento:
+    get:
+      tags:
+        - Pedidos
+      summary: Estado, punto de entrega y ubicación del repartidor para el mapa
+      x-estado: implementado
+      x-permisos: Cliente dueño, repartidor asignado, operadora y administración
+      security: *a7
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seguimiento"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/pedidos/{id}/ubicacion:
+    put:
+      tags:
+        - Pedidos
+      summary: Informar la ubicación actual del repartidor; fuera de reparto responde 409
+      x-estado: implementado
+      x-permisos: Solo el repartidor asignado
+      security: *a7
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Punto"
+            example:
+              lat: -36.61
+              lng: -72.09
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Seguimiento"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "404":
+          $ref: "#/components/responses/Error404"
+        "409":
+          $ref: "#/components/responses/Error409"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/reportes/distribucion:
+    get:
+      tags:
+        - Reportes
+      summary: Pedidos por estado, entregas por repartidor, unidades, cobros y críticos
+      x-estado: implementado
+      x-permisos: Operadora y administración
+      security: *a7
+      parameters: &a9
+        - name: desde
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+          description: "Fecha inicial (hora de Chile). Sin fechas: hoy."
+        - name: hasta
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: 2026-12-31
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReporteDistribucion"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"
+  /api/v1/reportes/cobros:
+    get:
+      tags:
+        - Reportes
+      summary: Registro de cobros en efectivo de las entregas
+      x-estado: implementado
+      x-permisos: Administración
+      security: *a7
+      parameters: *a9
+      responses:
+        "200":
+          description: Operación realizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegistroCobros"
+        "400":
+          $ref: "#/components/responses/Error400"
+        "401":
+          $ref: "#/components/responses/Error401"
+        "403":
+          $ref: "#/components/responses/Error403"
+        "500":
+          $ref: "#/components/responses/Error500"

@@ -16,9 +16,10 @@ La distribuidora recibe entre 80 y 120 pedidos diarios por teléfono. El backend
 
 1. **Usuarios, autenticación y roles:** registro, inicio de sesión con JWT, CRUD de usuarios y permisos por rol.
 2. **Catálogo:** CRUD de cilindros y accesorios con tarifas residencial y comercial.
-3. **Pedido de gas:** crear, listar, ver el detalle, asignar repartidor y cambiar el estado. Regla de conflicto: un pedido no pasa a «en camino» sin repartidor asignado (409).
+3. **Pedido de gas:** crear, listar, ver el detalle, asignar o reasignar repartidor y cambiar el estado. Regla de conflicto: un pedido no pasa a «en camino» sin repartidor asignado (409).
+4. **Módulos finales (EFT):** categorías, ítems críticos, perfil editable, historial por usuario, comprobante, mapa con punto de entrega y ubicación del repartidor, reportes de distribución y registro de cobros.
 
-Roles: **cliente**, **operadora**, **repartidor** y **administración**. Quedan para el examen final los reportes, el mantenimiento de categorías, los productos críticos, el perfil editable, el historial por usuario, los comprobantes y el mapa.
+Roles: **cliente**, **operadora**, **repartidor** y **administración**. El pago es en efectivo al entregar: no hay pasarela de pago.
 
 ## 2. Estado del trabajo
 
@@ -30,6 +31,11 @@ Roles: **cliente**, **operadora**, **repartidor** y **administración**. Quedan 
 | CRUD de catálogo | Sí | Sí | Pruebas de integración y navegador |
 | Pedidos: creación, asignación, estados y eliminación | Sí | Sí | Pruebas de integración y recorrido de los cuatro roles |
 | Precio, stock y transacciones | Sí | Sí | Conflictos 409 y concurrencia de stock |
+| CRUD de categorías (409 si tiene productos) | Sí | Sí | Pruebas de integración y navegador |
+| Ítems críticos, reportes y registro de cobros | Sí | Sí | Pruebas de integración y navegador |
+| Perfil editable e historial por usuario | Sí | Sí | Pruebas de integración y navegador |
+| Comprobante consultable | Sí | Sí | Pruebas de integración (dueño 200, ajeno 403) |
+| Mapa: punto de entrega, ubicación del repartidor y reasignación | Sí | Sí | Pruebas de integración (403 y 409) y navegador |
 | Swagger / OpenAPI | Sí | Sí | Registro y login desde Swagger |
 | Despliegue en EC2 con RDS | Sí | Sí | Servicio activo y acceso por IP |
 | HTTPS público | Sí | No | Previsto para producción |
@@ -127,6 +133,16 @@ Base `/api/v1`. El contrato completo (parámetros, ejemplos ficticios, respuesta
 | `DELETE /pedidos/{id}` | Cliente dueño, operadora o administración (solo pendiente) | Eliminar pedido | 204 |
 | `GET /categorias`, `GET /zonas` | Público | Filtros y formulario de entrega | 200 |
 | `GET /repartidores` | Operadora o administración | Selector de repartidor | 200 |
+| `GET /categorias` | Público | Filtro del catálogo y administración | 200 |
+| `POST`, `PUT /{id}`, `DELETE /{id}` en `/categorias` | Administración | Administración › Categorías | 201 / 200 / 204; 409 si está en uso |
+| `GET /productos/criticos?umbral=10` | Operadora o administración | Ítems críticos y reportes | 200 |
+| `GET /perfil`, `PATCH /perfil` | Cualquier sesión (solo datos propios) | Mi perfil | 200 |
+| `GET /usuarios/{id}/pedidos` | Administración | Historial del usuario | 200 |
+| `GET /pedidos/{id}/comprobante` | Dueño, repartidor asignado, operadora o administración | Comprobante | 200 |
+| `GET /pedidos/{id}/seguimiento` | Dueño, repartidor asignado, operadora o administración | Mapa del seguimiento | 200 |
+| `PUT /pedidos/{id}/ubicacion` | Solo el repartidor asignado, con el pedido en camino | Mis entregas | 200; 403 / 409 |
+| `GET /reportes/distribucion?desde&hasta` | Operadora o administración | Reportes | 200 |
+| `GET /reportes/cobros?desde&hasta` | Administración | Registro de cobros | 200 |
 
 **Errores:** 400 entrada inválida · 401 token ausente, alterado, vencido o revocado · 403 rol o propiedad insuficiente · 404 inexistente · 409 conflicto del negocio · 429 demasiados intentos de login. Formato: `{"error": {"codigo", "mensaje", "detalles"}}`.
 
@@ -232,7 +248,7 @@ npm run lint
 npm audit --omit=dev
 ```
 
-Resultado: **44 pruebas aprobadas** en cuatro archivos, contra PostgreSQL local y EC2/RDS; lint sin errores; 0 vulnerabilidades. El CRUD de usuarios se comprobó además en Postman contra EC2/RDS (7 solicitudes, 0 fallos).
+Resultado: **58 pruebas aprobadas** en seis archivos contra PostgreSQL 18 local (44 de EP3, 11 de los módulos finales y 3 de Kaiju); lint sin errores; 0 vulnerabilidades. El CRUD de usuarios se comprobó además en Postman contra EC2/RDS (7 solicitudes, 0 fallos).
 
 | Caso | Esperado | Resultado |
 |---|---|---|

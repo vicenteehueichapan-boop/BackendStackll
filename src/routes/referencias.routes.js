@@ -5,10 +5,7 @@ import { autorizar } from '../security/autorizar.js';
 import { repartidores } from '../controllers/pedidos.controller.js';
 
 export const referenciasRoutes = Router();
-referenciasRoutes.get('/categorias', async (req, res) => {
-  res.json((await consultar('SELECT id,nombre FROM categoria ORDER BY nombre')).rows);
-});
 referenciasRoutes.get('/zonas', async (req, res) => {
-  res.json((await consultar('SELECT id,nombre,comunas,dias,horario,tiempo_estimado AS "tiempoEstimado" FROM zona_despacho ORDER BY id')).rows);
+  res.json((await consultar('SELECT id,nombre,comunas,dias,horario,tiempo_estimado AS "tiempoEstimado",lat::float8 AS lat,lng::float8 AS lng FROM zona_despacho ORDER BY id')).rows);
 });
 referenciasRoutes.get('/repartidores', autenticar, autorizar('operadora', 'administracion'), repartidores);

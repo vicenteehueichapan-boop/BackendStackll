@@ -4,6 +4,8 @@
 export const zonas = [
   {
     "id": "centro",
+    "lat": -36.6066,
+    "lng": -72.1034,
     "nombre": "Zona Centro",
     "comunas": "Chillán, sectores centro, norte y sur",
     "dias": "Lunes a sábado",
@@ -12,6 +14,8 @@ export const zonas = [
   },
   {
     "id": "oriente",
+    "lat": -36.612,
+    "lng": -72.082,
     "nombre": "Zona Oriente",
     "comunas": "Chillán oriente y Chillán Viejo",
     "dias": "Lunes a viernes",
@@ -20,6 +24,8 @@ export const zonas = [
   },
   {
     "id": "rural",
+    "lat": -36.698,
+    "lng": -71.893,
     "nombre": "Zona Rural",
     "comunas": "El Carmen, Pinto y San Ignacio",
     "dias": "Martes y jueves",
@@ -28,6 +34,8 @@ export const zonas = [
   },
   {
     "id": "sur",
+    "lat": -36.742,
+    "lng": -72.301,
     "nombre": "Zona Sur",
     "comunas": "Bulnes y Quillón",
     "dias": "Miércoles",
@@ -36,6 +44,8 @@ export const zonas = [
   },
   {
     "id": "comercial",
+    "lat": -36.594,
+    "lng": -72.116,
     "nombre": "Zona Comercial",
     "comunas": "Parques industriales y locales comerciales",
     "dias": "Lunes a viernes",
