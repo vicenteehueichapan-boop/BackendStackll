@@ -12,6 +12,9 @@ import { productosRoutes } from './routes/productos.routes.js';
 import { usuariosRoutes } from './routes/usuarios.routes.js';
 import { pedidosRoutes } from './routes/pedidos.routes.js';
 import { referenciasRoutes } from './routes/referencias.routes.js';
+import { categoriasRoutes } from './routes/categorias.routes.js';
+import { perfilRoutes } from './routes/perfil.routes.js';
+import { reportesRoutes } from './routes/reportes.routes.js';
 
 export function crearApp() {
   const app = express();
@@ -33,6 +36,9 @@ export function crearApp() {
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/kaiju', kaijuRoutes);
   app.use('/api/v1/productos', productosRoutes);
+  app.use('/api/v1/categorias', categoriasRoutes);
+  app.use('/api/v1/perfil', perfilRoutes);
+  app.use('/api/v1/reportes', reportesRoutes);
   app.use('/api/v1/usuarios', usuariosRoutes);
   app.use('/api/v1/pedidos', pedidosRoutes);
   app.use('/api/v1', referenciasRoutes);

@@ -63,7 +63,8 @@ export async function asignarRepartidor(id, repartidorId, actor) {
     // El mismo orden de bloqueo que la gestión de usuarios evita asignar a quien se desactiva.
     await db.query('SELECT pg_advisory_xact_lock(1104, 3)');
     const pedido = await bloquearPedido(db, id, actor);
-    if (pedido.estado !== 'pendiente') throw new ErrorApi(409, 'ESTADO_INVALIDO', 'Solo se asignan pedidos pendientes.');
+    // Se asigna o reasigna mientras el pedido no sale a reparto.
+    if (!['pendiente', 'asignado'].includes(pedido.estado)) throw new ErrorApi(409, 'ESTADO_INVALIDO', 'Solo se asigna o reasigna un pedido antes de salir a reparto.');
     const { rows } = await db.query("SELECT nombre, apellidos FROM usuario WHERE id=$1 AND rol='repartidor' AND estado='activo' FOR SHARE", [repartidorId]);
     if (!rows[0]) throw new ErrorApi(409, 'REPARTIDOR_NO_DISPONIBLE', 'Selecciona un repartidor activo.');
     await db.query("UPDATE pedido SET repartidor_id=$2,repartidor_nombre=$3,estado='asignado',actualizado_en=now() WHERE id=$1",
