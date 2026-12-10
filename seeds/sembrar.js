@@ -14,9 +14,10 @@ const personalDemo = [
 export async function sembrarCatalogo(db) {
   for (const zona of zonas) {
     await db.query(
-      `INSERT INTO zona_despacho (id, nombre, comunas, dias, horario, tiempo_estimado)
-       VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
-      [zona.id, zona.nombre, zona.comunas, zona.dias, zona.horario, zona.tiempoEstimado],
+      `INSERT INTO zona_despacho (id, nombre, comunas, dias, horario, tiempo_estimado, lat, lng)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (id) DO UPDATE SET lat = COALESCE(zona_despacho.lat, EXCLUDED.lat), lng = COALESCE(zona_despacho.lng, EXCLUDED.lng)`,
+      [zona.id, zona.nombre, zona.comunas, zona.dias, zona.horario, zona.tiempoEstimado, zona.lat, zona.lng],
     );
   }
   const categorias = [...new Set(productos.map((producto) => producto.categoria))];
